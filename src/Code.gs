@@ -78,6 +78,13 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
+/* Penjaga fungsi petugas: bila Script property TUTUP_AKSES_LANGSUNG = 1, fungsi petugas hanya bisa dipanggil lewat Api.gs
+ * (yang memeriksa login petugas), tidak bisa dipanggil langsung dari halaman yang disajikan Apps Script. */
+function guardPetugas_() {
+  if (typeof API_DISPATCH_ !== 'undefined' && API_DISPATCH_) return;
+  if (PropertiesService.getScriptProperties().getProperty('TUTUP_AKSES_LANGSUNG') === '1')
+    throw new Error('Akses langsung ditutup. Buka alamat petugas di GitHub dan masuk dengan akun petugas.');
+}
 function getAppUrl() { return ScriptApp.getService().getUrl(); }
 
 /* ---------- Util ---------- */
@@ -146,7 +153,7 @@ function rowToBook_(r) {
 }
 
 /* ---------- Cari data buku dari ISBN ---------- */
-function lookupIsbn(raw) {
+function lookupIsbn(raw) { guardPetugas_();
   const isbn = cleanIsbn_(raw);
   if (isbn.length < 10) return { ok: false, msg: 'ISBN tidak valid' };
 
@@ -234,7 +241,7 @@ function upsertBook_(s, b) {
   return { ok: true, baru: true, kode: kode, judul: b.judul, msg: 'Tersimpan dengan kode ' + kode + ', No. Panggil ' + kelas[3] };
 }
 
-function saveBook(b) {
+function saveBook(b) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -245,7 +252,7 @@ function saveBook(b) {
 }
 
 /* Input banyak buku sekaligus. def = {jenjang:[], ddc, rak} berlaku untuk semua baris. */
-function saveBooks(rows, def) {
+function saveBooks(rows, def) { guardPetugas_();
   if (!rows || !rows.length) return { ok: false, msg: 'Belum ada baris buku' };
   if (rows.length > 100) return { ok: false, msg: 'Maksimal 100 buku per proses' };
   def = def || {};
@@ -288,7 +295,7 @@ function tersembunyi_(kode) {
   if (s.getMaxColumns() < KOL_SEMBUNYI) return false;
   return String(s.getRange(row, KOL_SEMBUNYI).getValue()).trim().toLowerCase() === 'ya';
 }
-function getBooks() {
+function getBooks() { guardPetugas_();
   const s = sheet_(SH_BUKU);
   const last = s.getLastRow();
   if (last < 2) return [];
@@ -303,7 +310,7 @@ function getBooksSiswa(token) {
   return { ok: true, list: getBooks().filter(function (b) { return !b.sembunyi; }) };
 }
 /* Petugas: sembunyikan / tampilkan satu buku di dashboard siswa */
-function aturSembunyi(kode, sembunyi) {
+function aturSembunyi(kode, sembunyi) { guardPetugas_();
   const lock = kunci_(25000);
   if (!lock) return PESAN_SIBUK;
   try {
@@ -318,7 +325,7 @@ function aturSembunyi(kode, sembunyi) {
 }
 
 /* ---------- Cek buku (hasil scan QR / barcode / ketik kode) ---------- */
-function cekBuku(raw) {
+function cekBuku(raw) { guardPetugas_();
   const key = String(raw || '').trim();
   if (!key) return { ok: false, msg: 'Kode atau ISBN masih kosong' };
   const row = findBookRow_(key);
@@ -341,7 +348,7 @@ function cekBuku(raw) {
 }
 
 /* ---------- Peminjaman ---------- */
-function pinjam(raw, peminjam, hari) {
+function pinjam(raw, peminjam, hari) { guardPetugas_();
   const key = String(raw || '').trim();
   if (!peminjam) return { ok: false, msg: 'Nama peminjam wajib diisi' };
   const lock = LockService.getScriptLock();
@@ -367,7 +374,7 @@ function pinjam(raw, peminjam, hari) {
   }
 }
 
-function kembali(raw) {
+function kembali(raw) { guardPetugas_();
   const key = String(raw || '').trim();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -395,7 +402,7 @@ function kembali(raw) {
 }
 
 /* Kembalikan berdasarkan ID peminjaman (tombol "Kembalikan" di daftar Sedang dipinjam) */
-function kembaliById(id) {
+function kembaliById(id) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -434,7 +441,7 @@ function nextPinjamId_(p) {
 }
 
 /* Seluruh riwayat peminjaman & pengembalian (terbaru di atas) */
-function getRiwayat() {
+function getRiwayat() { guardPetugas_();
   const p = sheet_(SH_PINJAM);
   const last = p.getLastRow();
   if (last < 2) return [];
@@ -454,7 +461,7 @@ function getRiwayat() {
 
 /* Hapus riwayat yang SUDAH DIKEMBALIKAN. Peminjaman yang masih berjalan tidak pernah dihapus.
  * sebelum (opsional, 'yyyy-MM-dd'): hanya yang dikembalikan sebelum tanggal itu. Kosong = semua. */
-function hapusRiwayat(sebelum) {
+function hapusRiwayat(sebelum) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -483,7 +490,7 @@ function hapusRiwayat(sebelum) {
   }
 }
 
-function getLoans() {
+function getLoans() { guardPetugas_();
   const p = sheet_(SH_PINJAM);
   const last = p.getLastRow();
   if (last < 2) return [];
@@ -502,7 +509,7 @@ function getLoans() {
 /* ---------- OCR foto sampul (gratis, lewat Google Drive) ----------
  * Perlu mengaktifkan layanan "Drive API" di Apps Script (Services > +).
  * Mendukung Drive API v2 maupun v3. */
-function ocrCover(b64, mime) {
+function ocrCover(b64, mime) { guardPetugas_();
   if (typeof Drive === 'undefined') {
     return { ok: false, msg: 'Aktifkan layanan "Drive API" di Apps Script (menu Services, tombol +), lalu coba lagi.' };
   }
@@ -558,7 +565,7 @@ function withRetry_(fn) {
 }
 
 /* ---------- Cari data buku dari teks hasil OCR (tanpa ISBN) ---------- */
-function cariBukuDariTeks(lines) {
+function cariBukuDariTeks(lines) { guardPetugas_();
   const q = (lines || [])
     .map(function (s) { return String(s).replace(/[^\w\s'-]/g, ' ').replace(/\s+/g, ' ').trim(); })
     .filter(function (s) { return s.length >= 3 && /[A-Za-z]{3}/.test(s); })
@@ -637,7 +644,7 @@ function findRowByKode_(kode) {
   return 0;
 }
 
-function updateBook(kode, d) {
+function updateBook(kode, d) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -677,7 +684,7 @@ function updateBook(kode, d) {
 }
 
 /* Upload / hapus foto cover. b64 kosong = hapus cover. File disimpan di folder Drive "Cover Perpustakaan". */
-function setCover(kode, b64, mime) {
+function setCover(kode, b64, mime) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -709,7 +716,7 @@ function setCover(kode, b64, mime) {
   }
 }
 
-function deleteBook(kode) {
+function deleteBook(kode) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -728,7 +735,7 @@ function deleteBook(kode) {
 }
 
 /* ---------- Dashboard ---------- */
-function getDashboard() {
+function getDashboard() { guardPetugas_();
   const sb = sheet_(SH_BUKU), sp = sheet_(SH_PINJAM);
   const tz = Session.getScriptTimeZone();
   const now = new Date();
@@ -842,7 +849,7 @@ function trendingAll_() {
 }
 function trendN_(n) { return Math.min(TREND_MAX_, Math.max(1, parseInt(n, 10) || 12)); }
 /* Petugas: semua buku */
-function getTrending(n) {
+function getTrending(n) { guardPetugas_();
   const t = trendingAll_();
   return { ok: true, fallback: t.fallback, hari: TREND_HARI_, list: t.list.slice(0, trendN_(n)) };
 }
@@ -855,7 +862,7 @@ function getTrendingSiswa(token, n) {
 }
 
 /* ---------- Cetak daftar buku sebagai PDF (disimpan di Drive) ---------- */
-function buatPdfDaftar(html, nama) {
+function buatPdfDaftar(html, nama) { guardPetugas_();
   if (!html || String(html).length > 4000000) return { ok: false, msg: 'Data cetak kosong atau terlalu besar. Persempit filter dulu.' };
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmm');
   const full = '<html><head><meta charset="utf-8"><style>' +
@@ -888,7 +895,7 @@ function buatPdfDaftar(html, nama) {
 /* ===== Cari cover di internet (untuk form Edit buku) ===== */
 
 /* Kumpulkan kandidat cover dari Google Books & Open Library (berdasarkan ISBN dan/atau judul + penulis) */
-function cariCover(isbn, judul, penulis) {
+function cariCover(isbn, judul, penulis) { guardPetugas_();
   isbn = cleanIsbn_(isbn);
   const out = [], seen = {};
   const add = function (u, label) {
@@ -909,7 +916,7 @@ function cariCover(isbn, judul, penulis) {
 }
 
 /* Server mengunduh gambar cover dari internet lalu menyimpannya seperti foto manual (setCover) */
-function setCoverUrl(kode, url) {
+function setCoverUrl(kode, url) { guardPetugas_();
   url = String(url || '');
   if (!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com|openlibrary\.org|archive\.org)\//i.test(url)) {
     return { ok: false, msg: 'Sumber gambar tidak diizinkan.' };
@@ -937,7 +944,7 @@ function folderDigital_() {
   const it = DriveApp.getFoldersByName(FOLDER_DIGITAL);
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_DIGITAL);
 }
-function infoDigital() { const f = folderDigital_(); return { url: f.getUrl(), nama: f.getName() }; }
+function infoDigital() { guardPetugas_(); const f = folderDigital_(); return { url: f.getUrl(), nama: f.getName() }; }
 
 /* Ambil kunci skrip; bila tidak sempat, kembalikan null (supaya bisa menjawab pesan ramah, bukan error mentah) */
 function kunci_(ms) {
@@ -964,7 +971,7 @@ function shareView_(f) {
 }
 
 /* Hubungkan satu buku dengan file Drive (tempel link atau ID file) */
-function linkFile(kode, input) {
+function linkFile(kode, input) { guardPetugas_();
   const id = driveId_(input);
   if (!id) return { ok: false, msg: 'Link atau ID file Google Drive tidak valid' };
   const lock = kunci_(25000);
@@ -983,7 +990,7 @@ function linkFile(kode, input) {
   } finally { lock.releaseLock(); }
 }
 
-function unlinkFile(kode) {
+function unlinkFile(kode) { guardPetugas_();
   const lock = kunci_(25000);
   if (!lock) return PESAN_SIBUK;
   try {
@@ -999,7 +1006,7 @@ function unlinkFile(kode) {
 }
 
 /* Pindai folder "Koleksi Digital" (termasuk subfolder): tiap file baru otomatis jadi entri buku */
-function scanFolderDigital(idFolder) {
+function scanFolderDigital(idFolder) { guardPetugas_();
   // Pemindaian folder (lambat) dilakukan TANPA kunci; kunci hanya dipakai sebentar saat menulis ke sheet.
   // Dengan begitu fitur lain (mis. lepas file) tidak tertahan selama sinkronisasi.
   const s = sheet_(SH_BUKU), root = folderDigital_();
@@ -1104,7 +1111,7 @@ function cekKat_(kode, nama, lama) {
   if (!nama || nama.length > 40) return 'Nama kategori wajib diisi (maksimal 40 huruf)';
   return '';
 }
-function tambahKategori(kode, nama) {
+function tambahKategori(kode, nama) { guardPetugas_();
   kode = String(kode || '').trim().toUpperCase();
   nama = String(nama || '').trim();
   const err = cekKat_(kode, nama, '');
@@ -1121,7 +1128,7 @@ function tambahKategori(kode, nama) {
 }
 
 /* Ubah kode dan/atau nama. Buku yang memakai kategori ini ikut diperbarui (kode, nama, nomor panggil). */
-function editKategori(lama, baru, nama) {
+function editKategori(lama, baru, nama) { guardPetugas_();
   lama = String(lama || '').trim().toUpperCase();
   baru = String(baru || '').trim().toUpperCase();
   nama = String(nama || '').trim();
@@ -1159,7 +1166,7 @@ function editKategori(lama, baru, nama) {
 }
 
 /* Hapus kategori. Bila masih dipakai buku, minta konfirmasi (paksa=true): buku itu jadi "belum punya kategori". */
-function hapusKategori(kode, paksa) {
+function hapusKategori(kode, paksa) { guardPetugas_();
   kode = String(kode || '').trim().toUpperCase();
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -1195,7 +1202,7 @@ function hapusKategori(kode, paksa) {
  * 2) kategori yang belum ada ditambahkan, 3) daftar diurutkan menurut kode, 4) kolom Kategori semua buku disegarkan. */
 const KAT_PINDAH = [['FIK', '813'], ['BP', '373'], ['REF', '030'], ['BIO', '920'], ['KMK', '741'], ['QRN', '2971'], ['HDS', '2972'], ['FQH', '2973'], ['SIR', '2979'], ['EKO', '330'], ['MNJ', '650'], ['HKM', '340'], ['SOS', '301'], ['PSI', '150'], ['PND', '370'], ['KMN', '070'], ['BIN', '499'], ['ING', '420'], ['ASG', '490'], ['MAT', '510'], ['FIS', '530'], ['KIM', '540'], ['BLG', '570'], ['TEK', '620'], ['KOM', '004'], ['KES', '610'], ['LNK', '630'], ['SKR', '808'], ['MET', '001'], ['UTB', '371'], ['KRR', '378'], ['MOT', '158']];
 const KAT_NAMA_LAMA = { '000': 'Karya Umum', '800': 'Sastra' };
-function terapkanKategoriSaran() {
+function terapkanKategoriSaran() { guardPetugas_();
   let pindah = 0, ditambah = 0, segar = 0, lewat = 0;
   KAT_PINDAH.forEach(function (x) {
     const list = katList_(), ada = list.filter(function (k) { return k.kode === x[0]; })[0];
@@ -1232,7 +1239,7 @@ function terapkanKategoriSaran() {
 }
 
 /* Kembalikan daftar ke kategori bawaan. Data buku tidak diubah. */
-function resetKategori() {
+function resetKategori() { guardPetugas_();
   const p = PropertiesService.getScriptProperties();
   p.deleteProperty(PROP_KATLIST); p.deleteProperty(PROP_KAT);
   KAT_CACHE_ = null;
@@ -1249,7 +1256,7 @@ function sumberTambahan_() {
     return Array.isArray(j) ? j : [];
   } catch (e) { return []; }
 }
-function getFolderSumber() {
+function getFolderSumber() { guardPetugas_();
   const d = folderDigital_();
   const out = [{ id: d.getId(), nama: d.getName(), url: d.getUrl(), utama: true }];
   sumberTambahan_().forEach(function (k) {
@@ -1260,7 +1267,7 @@ function getFolderSumber() {
   });
   return out;
 }
-function tambahFolderSumber(input) {
+function tambahFolderSumber(input) { guardPetugas_();
   const id = driveId_(input);
   if (!id) return { ok: false, msg: 'Tempel link folder Google Drive (https://drive.google.com/drive/folders/...)' };
   let f;
@@ -1277,7 +1284,7 @@ function tambahFolderSumber(input) {
     return { ok: true, msg: 'Folder "' + f.getName() + '" ditambahkan. Tekan Sinkronkan untuk memindainya.', list: getFolderSumber() };
   } finally { lock.releaseLock(); }
 }
-function hapusFolderSumber(id) {
+function hapusFolderSumber(id) { guardPetugas_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1351,6 +1358,7 @@ function cekToken_(tok) {
 }
 /* Masuk dengan Nomor Anggota (mis. AG-001) atau No. Induk */
 function loginSiswa(kode) {
+  if (PropertiesService.getScriptProperties().getProperty('LOGIN_TANPA_PASSWORD') !== '1') return { ok: false, msg: 'Masuk sekarang memakai password. Muat ulang halaman ini.' };
   const k = norm_(kode).replace(/\s/g, '').toUpperCase();
   if (!k) return { ok: false, msg: 'Masukkan nomor anggota atau No. Induk.' };
   const list = memberList_();
@@ -1465,7 +1473,7 @@ function terjemahHalamanScan(b64, bahasa) {
 }
 
 /* Info file untuk pembaca PDF di aplikasi */
-function infoFileBaca(kode, token) {
+function infoFileBaca(kode, token) { if (!cekToken_(token)) guardPetugas_();
   try {
     if (token && tersembunyi_(kode)) return { ok: false, msg: 'Buku ini tidak tersedia untuk siswa.' };
     const row = findRowByKode_(kode);
@@ -1479,7 +1487,7 @@ function infoFileBaca(kode, token) {
   } catch (e) { return { ok: false, msg: e.message }; }
 }
 /* Ambil potongan file (base64). Hanya file yang terdaftar di katalog yang bisa dibaca. */
-function ambilPotongan(kode, mulai, panjang, token) {
+function ambilPotongan(kode, mulai, panjang, token) { if (!cekToken_(token)) guardPetugas_();
   try {
     const row = findRowByKode_(kode);
     if (!row) return { ok: false, msg: 'Buku tidak ditemukan' };

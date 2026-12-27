@@ -31,12 +31,17 @@ Atau pakai [clasp](https://github.com/google/clasp): salin `.clasp.json.example`
 ## Publikasi lewat GitHub Pages
 Data tetap di Google Sheets; GitHub Pages hanya menyajikan tampilannya (dan membuat kamera scan bisa dipakai) lalu memanggil Web App Apps Script.
 
-1. Pasang **tiga** file `src/Code.gs`, `src/Api.gs`, dan `src/Index.html` di Apps Script, lalu deploy Web App dengan **Who has access: Anyone**.
-2. **Project Settings > Script properties > Add**: `API_PIN` = kode akses petugas pilihan Anda (jangan ditulis di file kode).
-   Tanpa properti ini menu petugas di GitHub ditolak; halaman siswa tetap jalan.
+1. Pasang **empat** file di Apps Script: `src/Code.gs`, `src/Api.gs`, `src/Akun.gs`, dan `src/Index.html`. Deploy Web App dengan **Who has access: Anyone**.
+2. **Project Settings > Script properties > Add**: `API_PIN` = kode awal pilihan Anda (hanya untuk masuk pertama kali).
 3. Edit `docs/config.js`, isi `window.PERPUS_API` dengan URL Web App (`.../exec`).
 4. GitHub: **Settings > Pages > Deploy from a branch > main / docs > Save**.
-5. Alamat: `https://USERNAME.github.io/NAMA-REPO/` (petugas; kode diminta saat pertama dibuka) dan `.../?mode=siswa`.
+5. Buka alamat petugas, masuk awal dengan nama pengguna `admin` dan password = `API_PIN`, lalu buat akun petugas di menu **Akun & password**.
+6. (Disarankan) Script property `TUTUP_AKSES_LANGSUNG` = `1` agar fungsi petugas tidak bisa dipanggil langsung dari halaman Apps Script.
+
+## Akun & password
+- **Petugas**: nama pengguna + password masing-masing. Dikelola di menu *Akun & password*.
+- **Guru & siswa**: masuk dengan Nomor Anggota (atau No. Induk) + password. Pertama kali, mereka membuat password sendiri (diverifikasi dengan No. Induk). Lupa password: petugas mereset di menu *Akun & password*.
+- Password disimpan sebagai hash + salt di sheet `Akun`; 5 kali salah mengunci akun 15 menit.
 
 Setelah mengubah `src/Index.html`, jalankan `python3 tools/build_pages.py`.
 

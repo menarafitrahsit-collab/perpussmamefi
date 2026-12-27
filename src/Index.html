@@ -633,6 +633,10 @@ html.cerah .kt:hover .ktn,html.cerah .kt.hot .ktn{color:var(--on)}
 .kt.cat .ktn{max-width:68%;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kt.cat .kti{width:22px;height:22px;bottom:10px}
 .kt.cat .kti svg{width:22px;height:22px}
+
+.ovl{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,35,.6)}
+.ovl .card{width:100%;max-width:380px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+html.cerah .sbox input,.sbox input{background:none;border:0}
 </style>
 </head>
 <body class="home">
@@ -646,6 +650,7 @@ html.cerah .kt:hover .ktn,html.cerah .kt.hot .ktn{color:var(--on)}
       <button class="nav" data-go="daftar" title="Daftar buku"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><em>Daftar buku</em></button>
       <button class="nav" data-go="digital" title="Perpustakaan digital"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><em>Perpustakaan digital</em></button>
       <button class="nav" data-go="anggota" title="Anggota"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><em>Anggota</em></button>
+      <button class="nav" data-go="akun" title="Akun &amp; password"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 21 2M16 7l3 3M14 9l2 2"/></svg><em>Akun &amp; password</em></button>
       <button class="nav" data-go="cetak" title="Cetak daftar buku"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><em>Cetak daftar buku</em></button>
       <i class="sep"></i>
       <button class="nav" data-go="riwayat" title="Riwayat pinjam"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><em>Riwayat pinjam</em></button>
@@ -869,6 +874,31 @@ html.cerah .kt:hover .ktn,html.cerah .kt.hot .ktn{color:var(--on)}
   </section>
 
   <!-- PENGATURAN -->
+  <section id="akun" class="hide"><div class="page">
+    <div id="akNote" class="msg info" style="display:block">Pengelolaan akun hanya tersedia di alamat petugas (GitHub). Buka alamat itu dan masuk sebagai petugas.</div>
+    <div id="akBody">
+      <div id="akAwal" class="msg info hide">Anda masuk dengan akun awal. Buat akun petugas di bawah; setelah itu Anda akan diminta masuk ulang dengan akun baru.</div>
+      <div class="card">
+        <div class="hd"><div><h3>Akun saya</h3><small id="akSaya">Memuat...</small></div></div>
+        <div class="row"><button class="b" id="akUbahPw">Ubah password saya</button><button class="b g" id="akKeluar">Keluar dari perangkat ini</button></div>
+      </div>
+      <div class="card">
+        <div class="hd"><div><h3>Akun petugas</h3><small>Setiap petugas punya nama pengguna dan password sendiri.</small></div></div>
+        <div id="akList"><div class="empty">Memuat...</div></div>
+        <label for="akUser">Nama pengguna (huruf kecil/angka, min. 3)</label><input id="akUser" autocomplete="off" autocapitalize="none" maxlength="30" placeholder="mis. budi">
+        <label for="akNama">Nama lengkap</label><input id="akNama" autocomplete="off" maxlength="50" placeholder="mis. Pak Budi">
+        <label for="akPass">Password (min. 6 karakter)</label><input id="akPass" type="password" autocomplete="new-password">
+        <div class="row"><button class="b" id="akTambah">Tambah akun petugas</button></div>
+      </div>
+      <div class="card">
+        <div class="hd"><div><h3>Password guru &amp; siswa</h3><small>Guru dan siswa membuat password sendiri saat pertama masuk (diverifikasi dengan No. Induk). Jika lupa, reset di sini; ia akan diminta membuat password baru.</small></div></div>
+        <label for="akNo">Nomor anggota atau No. Induk</label><input id="akNo" autocomplete="off" placeholder="mis. AG-0001">
+        <div class="row"><button class="b" id="akReset">Reset password anggota</button></div>
+      </div>
+      <div id="akMsg" class="msg"></div>
+    </div>
+  </div></section>
+
   <section id="pengaturan" class="hide"><div class="page">
     <div class="card">
       <div class="hd"><div><h3>Kategori buku</h3><small>Semua kategori bisa diedit atau dihapus. Berlaku di semua halaman: input, edit, daftar, cetak, dan perpustakaan digital</small></div></div>
@@ -900,20 +930,37 @@ html.cerah .kt:hover .ktn,html.cerah .kt.hot .ktn{color:var(--on)}
     <div id="sLogin">
       <div class="lg-card">
         <svg class="lg" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
-        <h1>Masuk ke perpustakaan</h1>
-        <p>Siswa dan guru masuk dengan Nomor Anggota (mis. AG-0001) atau No. Induk.</p>
-        <label for="sNama">Nomor anggota atau No. Induk</label>
-        <input id="sNama" placeholder="AG-0001" autocomplete="off" autocapitalize="characters">
-        <button class="b" id="sMasuk">Masuk</button>
+        <h1 id="sLgJudul">Masuk ke perpustakaan</h1>
+        <p id="sLgInfo">Masuk dengan Nomor Anggota (mis. AG-0001) atau No. Induk, dan password kamu.</p>
+        <div id="sFormMasuk">
+          <label for="sNama">Nomor anggota atau No. Induk</label>
+          <input id="sNama" placeholder="AG-0001" autocomplete="username" autocapitalize="characters">
+          <label for="sPass">Password</label>
+          <input id="sPass" type="password" autocomplete="current-password">
+          <button class="b" id="sMasuk">Masuk</button>
+        </div>
+        <div id="sFormBuat" class="hide">
+          <label for="sBNo">Nomor anggota</label>
+          <input id="sBNo" autocomplete="username" autocapitalize="characters">
+          <label for="sBInduk">No. Induk (untuk memastikan ini kamu)</label>
+          <input id="sBInduk" autocomplete="off">
+          <label for="sBPass">Buat password (min. 6 karakter)</label>
+          <input id="sBPass" type="password" autocomplete="new-password">
+          <label for="sBPass2">Ulangi password</label>
+          <input id="sBPass2" type="password" autocomplete="new-password">
+          <button class="b" id="sBuat">Buat password &amp; masuk</button>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" id="sLihat" style="width:auto;margin:0"> Tampilkan password</label>
         <div id="sLoginMsg" class="msg"></div>
-        <p style="margin-top:14px;font-size:13px">Belum punya kartu anggota? Hubungi petugas perpustakaan.</p>
+        <p style="margin-top:14px;font-size:13px"><a href="#" id="sToggle">Belum punya password? Buat password</a></p>
+        <p style="font-size:13px">Lupa password? Minta petugas perpustakaan mereset.</p>
       </div>
     </div>
     <div id="sMain" class="hide">
       <div id="sMsg" class="msg"></div>
       <div class="dash">
         <div class="da">
-          <div class="hello"><div><h1 id="sHalo">Halo</h1><small id="sKelas">Selamat membaca</small></div><button class="lnk" id="sGanti">Keluar</button></div>
+          <div class="hello"><div><h1 id="sHalo">Halo</h1><small id="sKelas">Selamat membaca</small></div><div style="display:flex;gap:16px"><button class="lnk" id="sPw">Ganti password</button><button class="lnk" id="sGanti">Keluar</button></div></div>
 
           <div class="sec-hd"><h2>Lanjutkan membaca</h2></div>
           <div class="shelf one" id="sLanjut"></div>
@@ -1234,12 +1281,13 @@ const hasKat = (b, k) => (b.ddcs || []).includes(k);
 /* ----- Pindah halaman ----- */
 function go(t) {
   stopScan(); qStopCam(); closeQr(); closeKartu(); closeReader();
-  ['beranda','input','daftar','digital','cetak','riwayat','pinjam','anggota','pengaturan','siswa'].forEach(x => $(x).classList.toggle('hide', x !== t));
+  ['beranda','input','daftar','digital','cetak','riwayat','pinjam','anggota','akun','pengaturan','siswa'].forEach(x => $(x).classList.toggle('hide', x !== t));
   if (t === 'beranda') loadDash();
   if (t === 'daftar' || t === 'cetak' || t === 'digital') loadBooks();
   if (t === 'digital') google.script.run.withSuccessHandler(l => { $('dFolder').href = l[0].url; renderSrc(l); }).getFolderSumber();
   if (t === 'riwayat') loadRiwayat();
   if (t === 'siswa') siswaRefresh();
+  if (t === 'akun') loadAkun();
   if (t === 'pengaturan') {
     google.script.run.withSuccessHandler(l => renderSrc(l)).getFolderSumber();
     google.script.run.withSuccessHandler(u => { const x = String(u || '') + (String(u).includes('?') ? '&' : '?') + 'mode=siswa'; $('sUrl').value = x; $('sUrlOpen').href = x; }).getAppUrl();
@@ -1622,7 +1670,7 @@ $('btnSimpanSemua').onclick = () => {
 
 /* ----- Beranda / Dashboard ----- */
 const TITLES = { beranda: 'Dashboard', input: 'Input buku', daftar: 'Daftar buku', digital: 'Perpustakaan digital', pengaturan: 'Pengaturan', siswa: 'Dashboard siswa',
-                 cetak: 'Cetak daftar buku', riwayat: 'Riwayat pinjam', pinjam: 'Pinjam / Kembali', anggota: 'Anggota' };
+                 cetak: 'Cetak daftar buku', riwayat: 'Riwayat pinjam', pinjam: 'Pinjam / Kembali', anggota: 'Anggota', akun: 'Akun & password' };
 function barRow(label, v, max) {
   return `<div class="bar"><div class="lb">${esc(label)}</div><div class="tr"><div class="fl" style="width:${max ? Math.round(v / max * 100) : 0}%"></div></div><div class="v">${v}</div></div>`;
 }
@@ -1770,6 +1818,96 @@ function setUser(nama, sub) {
   $('uName').textContent = nama; $('uSub').textContent = sub;
   $('uAv').textContent = (String(nama).trim()[0] || '?').toUpperCase();
 }
+
+/* Dialog isian sederhana di dalam halaman. o: { judul, info, fields:[{id,label,type,ph,ac}], tombol, aksi(v)->Promise<{ok,msg}> } */
+function formDlg(o) {
+  return new Promise(res => {
+    const ov = document.createElement('div'); ov.className = 'ovl'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<form class="card"><h3 style="margin:0 0 6px;font-size:20px"></h3><p class="fi" style="margin:0 0 8px;font-size:13px;color:var(--mut)"></p><div class="ff"></div>'
+      + '<div class="msg fm2" role="alert"></div><div class="row" style="margin-top:12px"><button type="button" class="b g fn">Batal</button><button type="submit" class="b fo"></button></div></form>';
+    ov.querySelector('h3').textContent = o.judul; ov.querySelector('.fi').textContent = o.info || ''; ov.querySelector('.fo').textContent = o.tombol || 'Simpan';
+    const box = ov.querySelector('.ff');
+    (o.fields || []).forEach(f => {
+      const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'fd_' + f.id;
+      const i = document.createElement('input'); i.id = 'fd_' + f.id; i.type = f.type || 'text'; i.autocomplete = f.ac || 'off'; if (f.ph) i.placeholder = f.ph;
+      box.append(l, i);
+    });
+    document.body.appendChild(ov);
+    const tutup = v => { ov.remove(); res(v); };
+    ov.querySelector('.fn').onclick = () => tutup(null);
+    ov.addEventListener('keydown', e => { if (e.key === 'Escape') tutup(null); });
+    ov.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const v = {}; (o.fields || []).forEach(f => v[f.id] = ov.querySelector('#fd_' + f.id).value);
+      const b = ov.querySelector('.fo'), m = ov.querySelector('.fm2'); b.disabled = true; m.className = 'msg fm2';
+      let r; try { r = await o.aksi(v); } catch (err) { r = { ok: false, msg: err.message }; }
+      b.disabled = false;
+      if (r && r.ok) tutup(r); else { m.className = 'msg fm2 err'; m.textContent = (r && r.msg) || 'Gagal.'; }
+    };
+    const f1 = ov.querySelector('input'); setTimeout(() => (f1 || ov.querySelector('.fo')).focus(), 30);
+  });
+}
+const srv = (fn, ...a) => new Promise(res => google.script.run.withSuccessHandler(r => res(r || { ok: false, msg: 'Tidak ada jawaban dari server.' })).withFailureHandler(e => res({ ok: false, msg: e.message }))[fn](...a));
+const pwFields = (lama) => (lama ? [{ id: 'lama', label: 'Password lama', type: 'password', ac: 'current-password' }] : [])
+  .concat([{ id: 'baru', label: 'Password baru (min. 6 karakter)', type: 'password', ac: 'new-password' }, { id: 'baru2', label: 'Ulangi password baru', type: 'password', ac: 'new-password' }]);
+const cekUlang = v => v.baru !== v.baru2 ? { ok: false, msg: 'Ulangi password tidak sama.' } : null;
+
+/* Guru & siswa: ganti password sendiri */
+$('sPw').onclick = async () => {
+  const r = await formDlg({ judul: 'Ganti password', fields: pwFields(true), tombol: 'Simpan',
+    aksi: async v => cekUlang(v) || (await srv('ubahPasswordAnggota', SISWA_TOK, v.lama, v.baru)) });
+  if (r) show('sMsg', 'ok', r.msg || 'Password diubah.');
+};
+
+/* Petugas: halaman Akun & password */
+const DI_GITHUB = typeof window.PERPUS_API !== 'undefined';
+function akMsg(t, x) { show('akMsg', t, x); }
+async function loadAkun() {
+  $('akNote').classList.toggle('hide', DI_GITHUB); $('akBody').classList.toggle('hide', !DI_GITHUB);
+  if (!DI_GITHUB) return;
+  akMsg('info', 'Memuat...');
+  const r = await srv('daftarAkunPetugas');
+  if (!r.ok) return akMsg('err', r.msg || 'Gagal memuat akun.');
+  $('akMsg').className = 'msg';
+  const d = r.result || r; // srv sudah mengembalikan result dari API
+  renderAkun(d);
+}
+function renderAkun(d) {
+  $('akAwal').classList.toggle('hide', !d.awal);
+  $('akSaya').textContent = 'Masuk sebagai: ' + d.saya + (d.awal ? ' (akun awal)' : '');
+  $('akUbahPw').classList.toggle('hide', !!d.awal);
+  $('akList').innerHTML = d.list.length ? d.list.map(a => `<div class="ln"><span><b>${esc(a.nama)}</b>${a.username === d.saya ? ' <span class="bdg on">Anda</span>' : ''}<br><small style="color:var(--mut)">${esc(a.username)} · dibuat ${esc(a.dibuat)}</small></span>${a.username === d.saya ? '' : `<button data-hapus="${esc(a.username)}">Hapus</button>`}</div>`).join('')
+    : '<div class="empty">Belum ada akun petugas.</div>';
+}
+$('akUbahPw').onclick = async () => {
+  const r = await formDlg({ judul: 'Ubah password saya', fields: pwFields(true), tombol: 'Simpan', aksi: async v => cekUlang(v) || (await srv('ubahPasswordSaya', v.lama, v.baru)) });
+  if (r) akMsg('ok', r.msg || 'Password diubah.');
+};
+$('akKeluar').onclick = () => window.perpusKeluarPetugas && window.perpusKeluarPetugas();
+$('akTambah').onclick = async () => {
+  const u = $('akUser').value.trim(), n = $('akNama').value.trim(), p = $('akPass').value;
+  if (!u || !p) return akMsg('err', 'Isi nama pengguna dan password.');
+  const done = busy($('akTambah'), 'Menyimpan...');
+  const r = await srv('buatAkunPetugas', u, n, p); done();
+  if (!r.ok) return akMsg('err', r.msg);
+  $('akUser').value = $('akNama').value = $('akPass').value = '';
+  if (!$('akAwal').classList.contains('hide')) { akMsg('ok', (r.msg || 'Akun dibuat.') + ' Masuk ulang dengan akun baru...'); setTimeout(() => window.perpusKeluarPetugas && window.perpusKeluarPetugas(), 1800); return; }
+  akMsg('ok', r.msg || 'Akun dibuat.'); loadAkun();
+};
+$('akList').onclick = async e => {
+  const b = e.target.closest('[data-hapus]'); if (!b) return;
+  const u = b.dataset.hapus;
+  const r = await formDlg({ judul: 'Hapus akun petugas?', info: 'Akun "' + u + '" tidak bisa masuk lagi.', fields: [], tombol: 'Hapus', aksi: async () => await srv('hapusAkunPetugas', u) });
+  if (r) { akMsg('ok', r.msg || 'Akun dihapus.'); loadAkun(); }
+};
+$('akReset').onclick = async () => {
+  const k = $('akNo').value.trim(); if (!k) return akMsg('err', 'Isi nomor anggota.');
+  const r = await formDlg({ judul: 'Reset password anggota?', info: 'Password lama dihapus. Anggota diminta membuat password baru saat masuk.', fields: [], tombol: 'Reset', aksi: async () => await srv('resetPasswordAnggota', k) });
+  if (r) { akMsg('ok', r.msg); $('akNo').value = ''; }
+};
+window.addEventListener('perpus-login', e => { setUser(e.detail.username, 'Petugas'); });
+if (APP_MODE !== 'siswa') { try { const pu = localStorage.getItem('perpus_puser'); if (pu) setUser(pu, 'Petugas'); } catch (e) {} }
+
 
 document.querySelectorAll('.side [data-go], .top [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => go('beranda'));
@@ -3150,24 +3288,52 @@ $('sTrend').addEventListener('click', e => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 $('railOut').onclick = () => keluarSiswa();
+function sMode(buat) {
+  $('sFormMasuk').classList.toggle('hide', buat); $('sFormBuat').classList.toggle('hide', !buat);
+  $('sLgJudul').textContent = buat ? 'Buat password' : 'Masuk ke perpustakaan';
+  $('sLgInfo').textContent = buat ? 'Password dibuat sekali, lalu dipakai setiap masuk.' : 'Masuk dengan Nomor Anggota (mis. AG-0001) atau No. Induk, dan password kamu.';
+  $('sToggle').textContent = buat ? 'Sudah punya password? Masuk' : 'Belum punya password? Buat password';
+  $('sLoginMsg').className = 'msg';
+}
+$('sToggle').onclick = e => { e.preventDefault(); if ($('sFormBuat').classList.contains('hide')) { $('sBNo').value = $('sNama').value; sMode(true); } else sMode(false); };
+$('sLihat').onchange = e => { ['sPass', 'sBPass', 'sBPass2'].forEach(i => $(i).type = e.target.checked ? 'text' : 'password'); };
+function sSukses(r) {
+  SISWA = r.nama; SISWA_TOK = r.token; SISWA_KELAS = r.kelas || '';
+  try { localStorage.setItem('perpus_siswa', JSON.stringify({ nama: r.nama, tok: r.token, kelas: SISWA_KELAS })); } catch (e) {}
+  ['sNama', 'sPass', 'sBNo', 'sBInduk', 'sBPass', 'sBPass2'].forEach(i => $(i).value = '');
+  $('sLoginMsg').className = 'msg'; sMode(false);
+  siswaRefresh();
+}
 $('sMasuk').onclick = () => {
-  const n = $('sNama').value.trim();
+  const n = $('sNama').value.trim(), pw = $('sPass').value;
   if (!n) return show('sLoginMsg', 'err', 'Masukkan nomor anggota atau No. Induk.');
+  if (!pw) return show('sLoginMsg', 'err', 'Masukkan password.');
   const done = busy($('sMasuk'), 'Memeriksa...');
   google.script.run.withSuccessHandler(r => {
     done();
+    if (r && r.needSetup) { $('sBNo').value = r.id || n; $('sPass').value = ''; sMode(true); return show('sLoginMsg', 'info', 'Halo ' + (r.nama || '') + '! Kamu belum punya password. Buat dulu di bawah ini.'); }
     if (!r || !r.ok) return show('sLoginMsg', 'err', (r && r.msg) || 'Gagal masuk.');
-    SISWA = r.nama; SISWA_TOK = r.token; SISWA_KELAS = r.kelas || '';
-    try { localStorage.setItem('perpus_siswa', JSON.stringify({ nama: r.nama, tok: r.token, kelas: SISWA_KELAS })); } catch (e) {}
-    $('sLoginMsg').className = 'msg'; $('sNama').value = '';
-    siswaRefresh();
-  }).withFailureHandler(e => { done(); show('sLoginMsg', 'err', e.message); }).loginSiswa(n);
+    sSukses(r);
+  }).withFailureHandler(e => { done(); show('sLoginMsg', 'err', e.message); }).loginAnggota(n, pw);
 };
-$('sNama').onkeydown = e => { if (e.key === 'Enter') $('sMasuk').onclick(); };
+$('sBuat').onclick = () => {
+  const no = $('sBNo').value.trim(), induk = $('sBInduk').value.trim(), p1 = $('sBPass').value, p2 = $('sBPass2').value;
+  if (!no || !induk) return show('sLoginMsg', 'err', 'Isi nomor anggota dan No. Induk.');
+  if (p1.length < 6) return show('sLoginMsg', 'err', 'Password minimal 6 karakter.');
+  if (p1 !== p2) return show('sLoginMsg', 'err', 'Ulangi password tidak sama.');
+  const done = busy($('sBuat'), 'Membuat...');
+  google.script.run.withSuccessHandler(r => {
+    done();
+    if (!r || !r.ok) return show('sLoginMsg', 'err', (r && r.msg) || 'Gagal membuat password.');
+    sSukses(r);
+  }).withFailureHandler(e => { done(); show('sLoginMsg', 'err', e.message); }).buatPasswordAnggota(no, induk, p1);
+};
+['sNama', 'sPass'].forEach(i => $(i).onkeydown = e => { if (e.key === 'Enter') $('sMasuk').onclick(); });
+['sBNo', 'sBInduk', 'sBPass', 'sBPass2'].forEach(i => $(i).onkeydown = e => { if (e.key === 'Enter') $('sBuat').onclick(); });
 function keluarSiswa(pesan) {
   SISWA = ''; SISWA_TOK = ''; SISWA_KELAS = ''; progMap = {}; progList = [];
   try { localStorage.removeItem('perpus_siswa'); } catch (e) {}
-  $('sNama').value = '';
+  $('sNama').value = ''; $('sPass').value = ''; sMode(false);
   if (typeof closeReader === 'function' && $('readerModal').classList.contains('open')) closeReader();
   siswaRefresh();
   if (pesan) show('sLoginMsg', 'err', pesan); else $('sLoginMsg').className = 'msg';
