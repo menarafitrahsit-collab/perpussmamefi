@@ -14,12 +14,12 @@ const API_FUNGSI = [
   'getRiwayat', 'hapusRiwayat', 'getLoans', 'ocrCover', 'cariBukuDariTeks', 'updateBook',
   'setCover', 'setCoverUrl', 'cariCover', 'deleteBook', 'getDashboard', 'buatPdfDaftar',
   'getMembers', 'saveMember', 'saveMembers', 'deleteMember',
-  'getTrending', 'getKategori', 'tambahKategori', 'editKategori', 'hapusKategori', 'terapkanKategoriSaran', 'resetKategori',
+  'getTrending', 'tambahKategori', 'editKategori', 'hapusKategori', 'terapkanKategoriSaran', 'resetKategori',
   'getFolderSumber', 'tambahFolderSumber', 'hapusFolderSumber', 'scanFolderDigital', 'linkFile', 'unlinkFile',
   'aturSembunyi', 'infoFileBaca', 'ambilPotongan', 'infoDigital'
 ];
 // Fungsi siswa/guru: tanpa kode akses (dijaga token anggota)
-const API_PUBLIK = ['loginSiswa', 'cekSesiSiswa', 'getBooksSiswa', 'getBacaan', 'getTrendingSiswa', 'simpanProgres', 'terjemahkan', 'terjemahHalamanScan'];
+const API_PUBLIK = ['loginSiswa', 'cekSesiSiswa', 'getBooksSiswa', 'getBacaan', 'getTrendingSiswa', 'getKategori', 'simpanProgres', 'terjemahkan', 'terjemahHalamanScan'];
 // Boleh publik hanya bila argumen token pada posisi ini sah
 const API_BACA = { infoFileBaca: 1, ambilPotongan: 3 };
 
