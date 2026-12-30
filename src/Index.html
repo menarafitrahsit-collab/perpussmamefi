@@ -917,6 +917,9 @@ html.cerah .sbox input,.sbox input{background:none;border:0}
       <details class="tb-menu" id="dMenu"><summary aria-label="Menu kelola">Kelola ▾</summary><div>
         <button type="button" id="btnPeta">Baca nama folder</button>
         <button type="button" id="btnIsi">Isi data otomatis</button>
+        <button type="button" id="btnCoverEpub">Isi cover EPUB</button>
+        <button type="button" id="btnCover">Baca judul dari cover</button>
+        <button type="button" id="btnJudulLama">Kembalikan judul lama</button>
         <a id="dFolder" href="#" target="_blank" rel="noopener">Buka folder Drive</a>
         <button type="button" id="btnAturBuka">Atur folder / seri</button>
         <a href="#" class="katOpen" data-sel="">Kelola kategori</a>
@@ -2973,10 +2976,46 @@ function petakan() {
   google.script.run.withSuccessHandler(r => {
     if (r.ok && r.lanjut) return petakan();
     bt.disabled = false; show('dMsg', r.ok ? 'ok' : 'err', r.ok ? 'Folder sudah dibaca.' : r.msg); loadBooks();
-    if (r.ok) isiData(false);
+    if (r.ok) isiCover(() => isiData(false));
   }).withFailureHandler(e => { bt.disabled = false; show('dMsg', 'err', e.message); loadBooks(); }).petakanFolder();
 }
 $('btnPeta').onclick = petakan;
+/* Cover EPUB: diulang sampai habis, lalu lanjut ke langkah berikutnya */
+function isiCover(lalu, total) {
+  total = total || { n: 0, kosong: 0 };
+  const bt = $('btnCoverEpub'); bt.disabled = true;
+  const selesai = (jenis, teks) => { bt.disabled = false; if (teks) show('dMsg', jenis, teks); if (total.n) loadBooks(); if (lalu) lalu(); };
+  google.script.run.withSuccessHandler(r => {
+    if (!r.ok) return selesai('err', r.msg);
+    total.n += r.n; total.kosong += r.kosong;
+    if (r.lanjut) { show('dMsg', 'info', 'Mengambil cover EPUB... ' + fmt(r.sisa) + ' lagi. Jangan tutup halaman.'); return isiCover(lalu, total); }
+    selesai('ok', total.n + total.kosong ? fmt(total.n) + ' cover EPUB diisi' + (total.kosong ? ', ' + fmt(total.kosong) + ' tanpa cover' : '') + '.' : (lalu ? '' : 'Tidak ada EPUB yang perlu diisi.'));
+  }).withFailureHandler(e => selesai('err', e.message)).isiCoverEpub();
+}
+$('btnCoverEpub').onclick = () => isiCover();
+/* Baca judul dari cover: berlaku untuk buku yang sedang ditampilkan (folder atau hasil pencarian), 5 per panggilan */
+const kodeTampil = () => { const k = (RAK.dGrid.kodes || []).slice(); if (!k.length) show('dMsg', 'err', 'Buka salah satu folder atau cari judul dulu.'); return k; };
+$('btnCover').onclick = () => {
+  const semua = kodeTampil(), bt = $('btnCover');
+  if (!semua.length || !confirm('Baca cover ' + fmt(semua.length) + ' buku yang sedang ditampilkan? Gambar cover dikirim ke Gemini.')) return;
+  let i = 0, n = 0; bt.disabled = true;
+  const selesai = (jenis, teks) => { bt.disabled = false; show('dMsg', jenis, teks); loadBooks(); };
+  (function lanjut() {
+    show('dMsg', 'info', 'Membaca cover... ' + fmt(i) + ' dari ' + fmt(semua.length) + '. Jangan tutup halaman.');
+    google.script.run.withSuccessHandler(r => {
+      if (!r.ok) return selesai('err', r.msg + ' (' + fmt(n) + ' judul sudah diperbarui)');
+      n += r.n; i += 5;
+      if (i < semua.length) return lanjut();
+      selesai('ok', fmt(n) + ' judul diperbarui dari cover.');
+    }).withFailureHandler(e => selesai('err', e.message)).bacaCover(semua.slice(i, i + 5));
+  })();
+};
+$('btnJudulLama').onclick = () => {
+  const k = kodeTampil();
+  if (!k.length || !confirm('Kembalikan judul lama untuk buku yang sedang ditampilkan?')) return;
+  google.script.run.withSuccessHandler(r => { show('dMsg', r.ok ? 'ok' : 'err', r.msg); loadBooks(); })
+    .withFailureHandler(e => show('dMsg', 'err', e.message)).kembalikanJudul(k);
+};
 /* Isi kategori & data buku: diproses per 30 buku sampai habis */
 function isiData(semua, putaran, total) {
   putaran = putaran || Date.now();
