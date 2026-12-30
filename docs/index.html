@@ -1014,6 +1014,7 @@ html.cerah .sbox input,.sbox input{background:none;border:0}
         <button type="button" id="btnPeta">Baca nama folder</button>
         <button type="button" id="btnIsi">Isi data otomatis</button>
         <button type="button" id="btnCoverEpub">Isi cover EPUB</button>
+        <button type="button" id="btnCoverPdf">Buat cover PDF</button>
         <button type="button" id="btnCover">Baca judul dari cover</button>
         <button type="button" id="btnJudulLama">Kembalikan judul lama</button>
         <a id="dFolder" href="#" target="_blank" rel="noopener">Buka folder Drive</a>
@@ -3076,6 +3077,66 @@ function petakan() {
   }).withFailureHandler(e => { bt.disabled = false; show('dMsg', 'err', e.message); loadBooks(); }).petakanFolder();
 }
 $('btnPeta').onclick = petakan;
+/* Cover PDF yang kosong/gagal tampil: halaman pertama digambar di browser lalu disimpan.
+   Hanya mengunduh bagian file yang diperlukan. Cover pasangan sendiri tidak disentuh. */
+const coverRusak = b => new Promise(res => {
+  if (!b.cover) return res(true);
+  if (b.cover.indexOf('lh3.googleusercontent.com/d/' + b.fileId) < 0) return res(false);
+  const im = new Image(), t = setTimeout(() => res(false), 15000);
+  im.onload = () => { clearTimeout(t); res(false); };
+  im.onerror = () => { clearTimeout(t); res(true); };
+  im.src = b.cover;
+});
+async function potonganPdf(kode, mulai, panjang) {
+  const r = await panggilServer('ambilPotongan', kode, mulai, panjang, tokBaca());
+  if (!r || !r.ok) throw new Error('gagal baca');
+  return Uint8Array.from(atob(r.data), c => c.charCodeAt(0));
+}
+async function gambarHal1(lib, b) {
+  const info = await panggilServer('infoFileBaca', b.kode, tokBaca());
+  if (!info || !info.ok || !info.pdf) throw new Error('bukan PDF');
+  const kirim = new lib.PDFDataRangeTransport(info.size, null);
+  let gagal; const macet = new Promise((_, tolak) => { gagal = tolak; });
+  kirim.requestDataRange = (a, z) => potonganPdf(b.kode, a, z - a).then(d => kirim.onDataRange(a, d)).catch(gagal);
+  const tugas = lib.getDocument({ range: kirim, rangeChunkSize: 524288, disableAutoFetch: true, disableStream: true });
+  const habis = setTimeout(() => gagal(new Error('terlalu lama')), 90000);
+  try {
+    return await Promise.race([macet, (async () => {
+      const hal = await (await tugas.promise).getPage(1);
+      const vp = hal.getViewport({ scale: 400 / hal.getViewport({ scale: 1 }).width });
+      const k = document.createElement('canvas'); k.width = vp.width; k.height = vp.height;
+      await hal.render({ canvasContext: k.getContext('2d'), viewport: vp }).promise;
+      return k.toDataURL('image/jpeg', 0.85).split(',')[1];
+    })()]);
+  } finally { clearTimeout(habis); tugas.destroy(); }
+}
+$('btnCoverPdf').onclick = async () => {
+  const bt = $('btnCoverPdf'), tampil = new Set(RAK.dGrid.kodes || []);
+  const daftar = allBooks.filter(b => b.fileId && String(b.format).toUpperCase() === 'PDF' && (!tampil.size || tampil.has(b.kode)));
+  if (!daftar.length) return show('dMsg', 'err', 'Tidak ada PDF di daftar ini.');
+  if (!confirm('Periksa ' + fmt(daftar.length) + ' PDF dan buat cover yang belum ada?')) return;
+  bt.disabled = true;
+  try {
+    const rusak = [];
+    for (let i = 0; i < daftar.length; i += 6) {
+      show('dMsg', 'info', 'Mencari PDF tanpa cover... ' + fmt(i) + ' dari ' + fmt(daftar.length));
+      const k = daftar.slice(i, i + 6), h = await Promise.all(k.map(coverRusak));
+      k.forEach((b, j) => { if (h[j]) rusak.push(b); });
+    }
+    if (!rusak.length) return show('dMsg', 'ok', 'Semua PDF di daftar ini sudah punya cover.');
+    const lib = await loadPdfJs();
+    let n = 0, lewat = 0;
+    for (const b of rusak) {
+      show('dMsg', 'info', 'Membuat cover ' + fmt(n + lewat + 1) + ' dari ' + fmt(rusak.length) + '. Jangan tutup halaman.');
+      try {
+        const r = await panggilServer('setCover', b.kode, await gambarHal1(lib, b), 'image/jpeg');
+        if (r && r.ok) { b.cover = r.url; n++; } else lewat++;
+      } catch (e) { lewat++; }
+    }
+    show('dMsg', 'ok', fmt(n) + ' cover dibuat' + (lewat ? ', ' + fmt(lewat) + ' gagal (file terkunci, rusak, atau terlalu lama)' : '') + '.');
+    loadBooks();
+  } catch (e) { show('dMsg', 'err', e.message); } finally { bt.disabled = false; }
+};
 /* Cover EPUB: diulang sampai habis, lalu lanjut ke langkah berikutnya */
 function isiCover(lalu, total) {
   total = total || { n: 0, kosong: 0 };
