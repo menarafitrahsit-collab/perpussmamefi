@@ -916,6 +916,7 @@ html.cerah .sbox input,.sbox input{background:none;border:0}
       <button class="b" id="btnSync">Sinkronkan</button>
       <details class="tb-menu" id="dMenu"><summary aria-label="Menu kelola">Kelola ▾</summary><div>
         <button type="button" id="btnPeta">Baca nama folder</button>
+        <button type="button" id="btnIsi">Isi data otomatis</button>
         <a id="dFolder" href="#" target="_blank" rel="noopener">Buka folder Drive</a>
         <button type="button" id="btnAturBuka">Atur folder / seri</button>
         <a href="#" class="katOpen" data-sel="">Kelola kategori</a>
@@ -2972,9 +2973,24 @@ function petakan() {
   google.script.run.withSuccessHandler(r => {
     if (r.ok && r.lanjut) return petakan();
     bt.disabled = false; show('dMsg', r.ok ? 'ok' : 'err', r.ok ? 'Folder sudah dibaca.' : r.msg); loadBooks();
+    if (r.ok) isiData(false);
   }).withFailureHandler(e => { bt.disabled = false; show('dMsg', 'err', e.message); loadBooks(); }).petakanFolder();
 }
 $('btnPeta').onclick = petakan;
+/* Isi kategori & data buku: diproses per 30 buku sampai habis */
+function isiData(semua, putaran, total) {
+  putaran = putaran || Date.now();
+  const bt = $('btnIsi'); bt.disabled = true; total = total || { n: 0, cek: 0 };
+  google.script.run.withSuccessHandler(r => {
+    if (r.ok) { total.n += r.n || 0; total.cek += r.cek || 0; }
+    if (r.ok && r.lanjut) { show('dMsg', 'info', 'Mengisi data buku... ' + fmt(total.n + total.cek) + ' diproses, ' + fmt(r.sisa) + ' lagi. Jangan tutup halaman.'); return isiData(semua, putaran, total); }
+    bt.disabled = false;
+    if (!r.ok) show('dMsg', 'err', r.msg);
+    else if (total.n + total.cek) show('dMsg', 'ok', fmt(total.n) + ' buku diberi kategori' + (total.cek ? ', ' + fmt(total.cek) + ' perlu diisi manual' : '') + '.');
+    if (total.n + total.cek) loadBooks();
+  }).withFailureHandler(e => { bt.disabled = false; show('dMsg', 'err', e.message); loadBooks(); }).isiOtomatis(semua, putaran);
+}
+$('btnIsi').onclick = () => { if (confirm('Isi kategori dan data semua buku digital yang belum berkategori?')) isiData(true); };
 document.addEventListener('click', e => { const m = $('dMenu'); if (m.open && (!m.contains(e.target) || e.target.closest('#dMenu div'))) m.open = false; });
 $('btnAturBuka').onclick = () => { $('dAtur').open = !$('dAtur').open; infoAtur(); };
 /* ----- Kartu edit buku: bisa digeser (layar lebar) ----- */

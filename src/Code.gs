@@ -1061,6 +1061,7 @@ function scanFolderDigital(idFolder) { guardPetugas_();
       });
       if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
       n = rows.length;
+      if (n) { otoKolom_(s); s.getRange(s.getLastRow() - n + 1, KOL_OTO, n, 1).setValues(rows.map(function () { return ['baru']; })); }
     } finally { lock.releaseLock(); }
   }
   return { ok: true, baru: n, lanjut: lanjut, url: roots[0].getUrl(),

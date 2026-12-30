@@ -16,7 +16,7 @@ const API_FUNGSI = [
   'getMembers', 'saveMember', 'saveMembers', 'deleteMember',
   'getTrending', 'tambahKategori', 'editKategori', 'hapusKategori', 'terapkanKategoriSaran', 'resetKategori',
   'getFolderSumber', 'tambahFolderSumber', 'hapusFolderSumber', 'scanFolderDigital', 'linkFile', 'unlinkFile',
-  'aturSembunyi', 'petakanFolder', 'aturKelompok', 'infoFileBaca', 'ambilPotongan', 'infoDigital',
+  'aturSembunyi', 'petakanFolder', 'aturKelompok', 'isiOtomatis', 'infoFileBaca', 'ambilPotongan', 'infoDigital',
   'daftarAkunPetugas', 'buatAkunPetugas', 'hapusAkunPetugas', 'ubahPasswordSaya', 'resetPasswordAnggota'
 ];
 // Fungsi tanpa sesi petugas (login, atau dijaga token anggota di dalamnya)
