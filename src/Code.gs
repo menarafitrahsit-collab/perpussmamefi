@@ -300,8 +300,11 @@ function getBooks() { guardPetugas_();
   const last = s.getLastRow();
   if (last < 2) return [];
   const sm = sembunyiSet_();
-  return s.getRange(2, 1, last - 1, H_BUKU.length).getValues().map(function (r) {
-    const b = rowToBook_(r); b.sembunyi = !!sm[String(b.kode)]; return b;
+  const x = s.getMaxColumns() >= KOL_KELOMPOK ? s.getRange(2, KOL_FOLDER, last - 1, 3).getValues() : null; // Folder, Seri, Kelompok
+  return s.getRange(2, 1, last - 1, H_BUKU.length).getValues().map(function (r, i) {
+    const b = rowToBook_(r); b.sembunyi = !!sm[String(b.kode)];
+    if (x) { b.folder = String(x[i][0] || ''); b.seri = String(x[i][1] || ''); b.kelompok = String(x[i][2] || ''); }
+    return b;
   }).reverse();
 }
 /* Daftar buku untuk dashboard siswa: buku yang disembunyikan tidak ikut dikirim */
@@ -1511,4 +1514,80 @@ function ambilPotongan(kode, mulai, panjang, token) { if (!cekToken_(token)) gua
     if (!bytes) bytes = DriveApp.getFileById(id).getBlob().getBytes().slice(mulai, mulai + panjang); // cadangan (lebih lambat)
     return { ok: true, data: Utilities.base64Encode(bytes) };
   } catch (e) { return { ok: false, msg: e.message }; }
+}
+
+/* ===== Folder pengelompokan buku digital =====
+ * Kolom 19 "Folder" (jalur folder Drive, diisi petakanFolder), 20 "Seri" dan 21 "Kelompok" (pilihan petugas).
+ * Kosong = otomatis (dihitung di halaman). File di Drive tidak dipindah atau diubah. */
+const KOL_FOLDER = 19, KOL_SERI = 20, KOL_KELOMPOK = 21;
+function kolomRak_(s) {
+  if (s.getMaxColumns() < KOL_KELOMPOK) s.insertColumnsAfter(s.getMaxColumns(), KOL_KELOMPOK - s.getMaxColumns());
+  s.getRange(1, KOL_FOLDER, 1, 3).setValues([['Folder', 'Seri', 'Kelompok']]).setFontWeight('bold').setBackground('#e8f0fe');
+  s.getRange(1, KOL_FOLDER, s.getMaxRows(), 3).setNumberFormat('@');
+}
+/* Baca nama folder tiap file di folder sumber. Bila waktu habis, mengembalikan lanjut = true (panggil lagi). */
+function petakanFolder() { guardPetugas_();
+  const t0 = Date.now(), cache = CacheService.getScriptCache();
+  let selesai = {};
+  try { selesai = JSON.parse(cache.get('peta_selesai') || '{}'); } catch (e) { selesai = {}; }
+  const root = folderDigital_(), stack = [{ f: root, p: '' }], peta = {};
+  let lanjut = false;
+  sumberTambahan_().forEach(function (k) {
+    try { const f = DriveApp.getFolderById(k.id); stack.push({ f: f, p: f.getName() }); } catch (e) { /* lewati */ }
+  });
+  while (stack.length && !lanjut) {
+    const x = stack.pop();
+    const subs = x.f.getFolders();
+    while (subs.hasNext()) { const d = subs.next(); stack.push({ f: d, p: (x.p ? x.p + '/' : '') + d.getName() }); }
+    const id = x.f.getId();
+    if (selesai[id]) continue;
+    const token = cache.get('peta_t_' + id);
+    const it = token ? DriveApp.continueFileIterator(token) : x.f.getFiles();
+    while (it.hasNext()) {
+      if (Date.now() - t0 > 210000) { lanjut = true; cache.put('peta_t_' + id, it.getContinuationToken(), 3600); break; }
+      peta[it.next().getId()] = x.p;
+    }
+    if (!lanjut) { selesai[id] = 1; cache.remove('peta_t_' + id); }
+  }
+  const lock = kunci_(30000);
+  if (!lock) return PESAN_SIBUK;
+  let n = 0;
+  try {
+    const s = sheet_(SH_BUKU), last = s.getLastRow();
+    kolomRak_(s);
+    if (last >= 2) {
+      const ids = s.getRange(2, 16, last - 1, 1).getValues(), rng = s.getRange(2, KOL_FOLDER, last - 1, 1), v = rng.getValues();
+      ids.forEach(function (r, i) {
+        const p = peta[r[0]];
+        if (r[0] && p !== undefined && String(v[i][0]) !== p) { v[i][0] = p; n++; }
+      });
+      if (n) rng.setValues(v);
+    }
+  } finally { lock.releaseLock(); }
+  if (lanjut) cache.put('peta_selesai', JSON.stringify(selesai), 3600); else cache.remove('peta_selesai');
+  return { ok: true, lanjut: lanjut, diubah: n, msg: n + ' buku diperbarui nama foldernya' };
+}
+/* Atur seri / kelompok banyak buku sekaligus. '' = tidak diubah, '-' = kembali otomatis. */
+function aturKelompok(kodes, kelompok, seri) { guardPetugas_();
+  if (!Array.isArray(kodes) || !kodes.length) return { ok: false, msg: 'Tidak ada buku yang dipilih' };
+  const bersih = function (t) { t = String(t || '').trim().substring(0, 60); return /^[=+@]/.test(t) ? t.substring(1) : t; };
+  const baru = [bersih(seri), bersih(kelompok)];
+  if (!baru[0] && !baru[1]) return { ok: false, msg: 'Isi nama seri atau pilih kelompok' };
+  const pilih = {}; kodes.forEach(function (k) { pilih[String(k)] = 1; });
+  const lock = kunci_(30000);
+  if (!lock) return PESAN_SIBUK;
+  try {
+    const s = sheet_(SH_BUKU), last = s.getLastRow();
+    if (last < 2) return { ok: false, msg: 'Data buku kosong' };
+    kolomRak_(s);
+    const k = s.getRange(2, 1, last - 1, 1).getValues(), rng = s.getRange(2, KOL_SERI, last - 1, 2), v = rng.getValues();
+    let n = 0;
+    k.forEach(function (r, i) {
+      if (!pilih[String(r[0])]) return;
+      n++;
+      baru.forEach(function (t, j) { if (t) v[i][j] = t === '-' ? '' : t; });
+    });
+    rng.setValues(v);
+    return { ok: true, msg: n + ' buku diatur' };
+  } finally { lock.releaseLock(); }
 }
